@@ -2,9 +2,8 @@ import math
 import typing as ty
 from pathlib import Path
 
-from PIL import Image
-
 from fileformats.vendor.xnat.medimage import Snapshots
+from PIL import Image
 
 
 def write_snapshots(
