@@ -3,13 +3,14 @@ from pathlib import Path
 import pydicom
 import pytest
 from fileformats.application import Zip
-from fileformats.extras.vendor.xnat.medimage import (
-    SampleDicomDir,
-)
 from fileformats.medimage import DicomDir, DicomImage, DicomSeries
 from fileformats.vendor.xnat import DicomSample
 from pydicom.dataset import Dataset, FileMetaDataset
 from pydicom.uid import ExplicitVRLittleEndian
+
+from fileformats.extras.vendor.xnat.medimage import (
+    SampleDicomDir,
+)
 
 
 def test_directory_uses_generic_zip_and_vendor_sample() -> None:

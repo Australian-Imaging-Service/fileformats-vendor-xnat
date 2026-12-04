@@ -1,12 +1,17 @@
 from pathlib import Path
 
 import pytest
-from fileformats.extras.vendor.xnat import write_snapshots
-from fileformats.extras.vendor.xnat.medimage import SnapshotImages
 from fileformats.generic import SetOf
 from fileformats.image import Bitmap, Gif, Jpeg, Png, Tiff
+from fileformats.medimage import DicomDir, DicomSeries, GraphicAnnotation
 from fileformats.vendor.xnat import Snapshots
 from PIL import Image
+
+from fileformats.extras.vendor.xnat import write_snapshots
+from fileformats.extras.vendor.xnat.medimage import (
+    SnapshotGraphicAnnotations,
+    SnapshotImages,
+)
 
 SIZES = [(40, 20), (30, 30), (20, 40), (40, 40), (10, 10)]
 COLOURS = ["red", "green", "blue", "yellow", "white"]
@@ -147,3 +152,39 @@ def test_write_snapshots_tiles_in_given_order(work_dir: Path) -> None:
 def test_write_snapshots_requires_images(work_dir: Path) -> None:
     with pytest.raises(ValueError, match="At least one image"):
         write_snapshots([], out_dir=work_dir)
+
+
+def test_snapshots_converter_is_registered_for_graphic_annotations() -> None:
+    for collection in (DicomSeries, DicomDir):
+        converter = Snapshots.get_converter(collection[GraphicAnnotation])
+        assert converter is not None
+        assert isinstance(converter.task, SnapshotGraphicAnnotations)
+
+
+def test_snapshots_from_graphic_annotations(work_dir: Path) -> None:
+    # A sample series has two pages, which are tiled side by side
+    series = DicomSeries[GraphicAnnotation].sample(work_dir / "dicom")
+    snapshots = Snapshots.convert(series, out_dir=work_dir / "snapshots", width=256)
+    assert snapshots.original_file.fspath.name == "snapshot_qc.gif"
+    with Image.open(snapshots.original_file.fspath) as grid:
+        assert grid.size == (512, 256)
+        rgb = grid.convert("RGB")
+        # The filled red circle of each page, centred at (0.75, 0.7) of the display
+        _assert_close(rgb.getpixel((192, 179)), (255, 0, 0))
+        _assert_close(rgb.getpixel((256 + 192, 179)), (255, 0, 0))
+    with Image.open(snapshots.thumbnail_file.fspath) as thumbnail:
+        assert thumbnail.size == (256, 128)
+
+
+def test_snapshots_from_graphic_annotations_draws_text(work_dir: Path) -> None:
+    """Text is drawn when the rendered pages are rasterised (needs a system
+    sans-serif font, see `fileformats.extras.medimage.graphic_annotation.FONT_FAMILY`)
+    """
+    series = DicomSeries[GraphicAnnotation].sample(work_dir / "dicom")
+    snapshots = Snapshots.convert(series, out_dir=work_dir / "snapshots", width=1024)
+    # The "Sample Evaluation" title of the first page is 16 px high, with the left end
+    # of its baseline at (0.2, 0.1) of the display, so its glyphs lie in the strip
+    # just above it
+    with Image.open(snapshots.original_file.fspath) as grid:
+        strip = grid.convert("L").crop((205, 92, 330, 101))
+        assert strip.getextrema()[1] > 128, "no text was drawn"

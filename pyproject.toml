@@ -7,7 +7,7 @@ name = "fileformats-vendor-xnat"
 description = "Classes for representing different file formats in Python classes for use in type hinting in data workflows"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["fileformats >= 0.17", "fileformats-medimage"]
+dependencies = ["fileformats >= 0.24.0", "fileformats-medimage>=0.16.1"]
 license = { file = "LICENSE" }
 authors = [{ name = "Thomas G. Close", email = "tom.g.close@gmail.com" }]
 maintainers = [{ name = "Thomas G. Close", email = "tom.g.close@gmail.com" }]
@@ -29,7 +29,7 @@ classifiers = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
-dev = ["black", "pre-commit", "codespell", "flake8", "flake8-pyproject"]
+dev = ["pre-commit", "codespell", "ruff"]
 test = [
     "pytest >=8.1",
     "pytest-env>=0.6.2",
@@ -50,19 +50,18 @@ version-file = "fileformats/vendor/xnat/_version.py"
 [tool.hatch.build.targets.wheel]
 packages = ["fileformats"]
 
-[tool.black]
-target-version = ['py311']
-exclude = "fileformats/vendor/xnat/_version.py"
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+exclude = ["fileformats/vendor/xnat/_version.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "W", "I"]
+ignore = ["E203", "E501", "E701", "E303"]
+per-file-ignores = { "__init__.py" = ["F401"] }
 
 [tool.codespell]
 ignore-words = ".codespell-ignorewords"
-
-[tool.flake8]
-doctests = true
-per-file-ignores = ["__init__.py:F401"]
-max-line-length = 88
-select = "C,E,F,W,B,B950"
-extend-ignore = ['E203', 'E501', 'E129', 'W503']
 
 [tool.mypy]
 ignore_missing_imports = true
